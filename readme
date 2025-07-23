@@ -1,0 +1,9 @@
+
+npx create-expo-app --template
+npx expo install react-native-web react-dom @expo/metro-runtime
+
+
+install the packages for , bottom nav 
+npm install @react-navigation/native @react-navigation/bottom-tabs
+npm install @react-navigation/native-stack
+npm install react-native-paper
