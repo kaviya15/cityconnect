@@ -6,22 +6,24 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
+  Modal,
+  Pressable,
 } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage"; // Import AsyncStorage
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { IPADDRESS } from "@env";
+import Icon from "react-native-vector-icons/Feather";
 
 const RegisterScreen = ({ navigation }) => {
+  const [modalVisible, setModalVisible] = useState(true);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [verifyPassword, setVerifyPassword] = useState("");
 
-  const validateEmail = (email) => {
-    const regex = /^\S+@\S+\.\S+$/;
-    return regex.test(email);
-  };
+  const validateEmail = (email) => /^\S+@\S+\.\S+$/.test(email);
 
   const handleNext = async () => {
-    if (!email || !password || !verifyPassword) {
+    if (!email || !password || !verifyPassword || !name) {
       Alert.alert("Error", "All fields are required!");
       return;
     }
@@ -37,82 +39,122 @@ const RegisterScreen = ({ navigation }) => {
     }
 
     try {
-      const response = await fetch("http://192.168.1.2:5001/api/auth/signup", {
+      const response = await fetch(IPADDRESS + ":5001/api/auth/signup", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email: email,
-          password: password,
+          email,
+          password,
           verify_password: verifyPassword,
         }),
       });
 
       const backendResp = await response.json();
-      console.log("Backend response:", backendResp);
-      // Simulate successful registration process
+
       if (backendResp.status === 200) {
-        const token = "sampleUserToken"; // Simulated token
-        await AsyncStorage.setItem("userToken", token); // Store token in AsyncStorage
+        const token = "sampleUserToken";
+        await AsyncStorage.setItem("userToken", token);
         await AsyncStorage.setItem("userId", backendResp.data.id.toString());
         Alert.alert("Success", "Account created successfully!");
-        navigation.navigate("County"); // Go to the next screen
+        setModalVisible(false);
+        navigation.navigate("County");
       } else {
         Alert.alert("Error", backendResp.message || "Something went wrong");
       }
     } catch (error) {
-      console.error("Error during registration:", error);
+      console.error("Registration error:", error);
       Alert.alert("Error", "Failed to connect to the server.");
     }
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Create Your Account</Text>
+      <Modal
+        visible={modalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => {
+          setModalVisible(false);
+          navigation.goBack();
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            {/* Close button */}
+            <Pressable
+              onPress={() => {
+                setModalVisible(false);
+                navigation.goBack();
+              }}
+              style={styles.closeButton}
+            >
+              <Icon name="x" size={24} color="#fff" />
+            </Pressable>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Email ID"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        value={email}
-        onChangeText={setEmail}
-      />
+            {/* Optional Step Indicator */}
+            <Text style={styles.stepText}>Step 1 of 1</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="User Name"
-        keyboardType="name"
-        autoCapitalize="none"
-        value={name}
-        onChangeText={setName}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Re-enter password"
-        secureTextEntry
-        value={verifyPassword}
-        onChangeText={setVerifyPassword}
-      />
+            <Text style={styles.modalTitle}>Create your account</Text>
 
-      <TouchableOpacity style={styles.button} onPress={handleNext}>
-        <Text style={styles.buttonText}>Next</Text>
-      </TouchableOpacity>
+            <TextInput
+              style={styles.input}
+              placeholder="Name"
+              placeholderTextColor="#ccc"
+              autoCapitalize="none"
+              value={name}
+              onChangeText={setName}
+            />
 
-      <View style={styles.loginContainer}>
-        <Text style={styles.loginText}>Already have an account?</Text>
-        <TouchableOpacity onPress={() => navigation.navigate("Login")}>
-          <Text style={styles.loginLink}> Login</Text>
-        </TouchableOpacity>
-      </View>
+            <TextInput
+              style={styles.input}
+              placeholder="Email"
+              placeholderTextColor="#ccc"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={email}
+              onChangeText={setEmail}
+            />
+
+            <TextInput
+              style={styles.input}
+              placeholder="Password"
+              placeholderTextColor="#ccc"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+            />
+
+            <TextInput
+              style={styles.input}
+              placeholder="Re-enter password"
+              placeholderTextColor="#ccc"
+              secureTextEntry
+              value={verifyPassword}
+              onChangeText={setVerifyPassword}
+            />
+
+            <TouchableOpacity style={styles.button} onPress={handleNext}>
+              <Text style={styles.buttonText}>Next</Text>
+            </TouchableOpacity>
+
+            <Text style={styles.footerText}>
+              Already have an account?
+              <Text
+                style={styles.loginLink}
+                onPress={() => {
+                  setModalVisible(false);
+                  navigation.navigate("Login");
+                }}
+              >
+                {" "}
+                Login
+              </Text>
+            </Text>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -120,50 +162,71 @@ const RegisterScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
-    justifyContent: "center",
-    backgroundColor: "#f5f8fa", // subtle background
+    backgroundColor: "#000",
   },
-  title: {
-    fontSize: 24,
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.7)",
+  },
+  modalContainer: {
+    backgroundColor: "#000",
+    padding: 25,
+    height: "85%",
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+  },
+  closeButton: {
+    position: "absolute",
+    top: 15,
+    left: 15,
+    zIndex: 10,
+  },
+  stepText: {
+    position: "absolute",
+    top: 18,
+    right: 20,
+    color: "#1DA1F2",
+    fontSize: 14,
+  },
+  modalTitle: {
+    fontSize: 22,
     fontWeight: "bold",
+    color: "#fff",
+    textAlign: "center",
+    marginTop: 50,
     marginBottom: 20,
-    textAlign: "left",
   },
   input: {
     height: 50,
-    borderColor: "#ccc",
+    borderColor: "#333",
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+    borderRadius: 25,
+    paddingHorizontal: 20,
     marginBottom: 15,
     fontSize: 16,
-    backgroundColor: "#fff",
+    backgroundColor: "#111",
+    color: "#fff",
   },
   button: {
     backgroundColor: "#1DA1F2",
     paddingVertical: 15,
-    borderRadius: 8,
+    borderRadius: 30,
+    alignItems: "center",
+    marginTop: 10,
   },
   buttonText: {
     color: "#fff",
-    textAlign: "center",
     fontSize: 18,
     fontWeight: "bold",
   },
-  loginContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: 25,
-  },
-
-  loginText: {
+  footerText: {
+    marginTop: 30,
+    color: "#aaa",
+    textAlign: "center",
     fontSize: 14,
-    color: "#555",
   },
-
   loginLink: {
-    fontSize: 14,
     color: "#1DA1F2",
     fontWeight: "bold",
   },
