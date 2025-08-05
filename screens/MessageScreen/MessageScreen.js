@@ -7,7 +7,8 @@ import {
   ScrollView,
   ActivityIndicator,
   TouchableOpacity,
-} from "react-native";
+} from "react-native";import { IPADDRESS } from "@env";
+
 import axios from "axios";
 const IssueDetailsScreen = ({ route, navigation }) => {
   const { id } = route.params;
@@ -18,7 +19,7 @@ const IssueDetailsScreen = ({ route, navigation }) => {
     let config = {
       method: "get",
       maxBodyLength: Infinity,
-      url: `http://192.168.1.7:5001/api/message/msg/${id}`,
+      url: IPADDRESS+`:5001/api/message/msg/${id}`,
       headers: {},
     };
 

@@ -14,6 +14,7 @@ import TagSlider from "./TagSlider";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import axios from "axios";
+import { IPADDRESS } from "@env";
 
 export default function IssuePostEditor() {
   const [title, setTitle] = useState("");
@@ -86,7 +87,7 @@ export default function IssuePostEditor() {
     try {
       // Send data to the backend via Axios POST request
       const response = await axios.post(
-        "http://192.168.1.7:5001/api/message/",
+        IPADDRESS +":5001/api/message/",
         formData,
         {
           headers: {

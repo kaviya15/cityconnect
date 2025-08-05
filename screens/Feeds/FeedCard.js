@@ -1,6 +1,5 @@
 import React from "react";
 import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native";
-import { FontAwesome } from "@expo/vector-icons";
 
 const FeedCard = ({
   id,
@@ -8,7 +7,6 @@ const FeedCard = ({
   title,
   date,
   description,
-  category,
   image,
   navigation,
 }) => {
@@ -16,28 +14,15 @@ const FeedCard = ({
     <View style={styles.card}>
       <View style={styles.cardContent}>
         <Text style={styles.title}>{title}</Text>
-        {/* <Text style={styles.county}>📍 {county}</Text> */}
 
         <View style={styles.county_date}>
-          {/* <Text style={styles.category}>🏷️ {category}</Text> */}
           <Text style={styles.county}>{county}</Text>
           <Text style={styles.date}>{date}</Text>
         </View>
-        <Text style={styles.description}>{description}</Text>
-        <View style={styles.actions}>
-          {/* <TouchableOpacity style={styles.actionBtn}>
-            <FontAwesome name="share" size={18} color="#333" />
-            <Text style={styles.actionText}>Share</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn}>
-            <FontAwesome name="thumbs-up" size={18} color="#333" />
-            <Text style={styles.actionText}>Vote</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn}>
-            <FontAwesome name="comment" size={18} color="#333" />
-            <Text style={styles.actionText}>Comment</Text>
-          </TouchableOpacity> */}
 
+        <Text style={styles.description}>{description}</Text>
+
+        <View style={styles.actions}>
           <TouchableOpacity
             style={styles.actionBtn}
             onPress={() => navigation.navigate("IssueDetails", { id })}
@@ -55,75 +40,66 @@ export default FeedCard;
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#fff",
-    borderRadius: 15,
+    backgroundColor: "#1e1e1e",
+    borderRadius: 12,
     margin: 10,
     overflow: "hidden",
-    elevation: 5,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 5,
-    shadowOffset: { width: 0, height: 2 },
     flexDirection: "row",
     alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
   },
   cardImage: {
-    width: 150,
-    height: 150,
-    borderRadius: 10,
-    margin: 5,
+    width: 120,
+    height: 120,
+    borderRadius: 8,
+    margin: 10,
   },
   cardContent: {
     flex: 1,
-    padding: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
   },
   county_date: {
-    display: "flex",
     flexDirection: "row",
     justifyContent: "space-between",
-  },
-  county: {
-    fontSize: 14,
-    // fontWeight: "bold",
-    // color: "#007BFF",
-  },
-  category: {
-    fontSize: 12,
-    color: "#6c757d",
-    marginVertical: 6,
+    marginTop: 6,
   },
   title: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#333",
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#ffffff",
+  },
+  county: {
+    fontSize: 13,
+    color: "#cccccc",
   },
   date: {
     fontSize: 12,
-    color: "#888",
-    marginVertical: 4,
+    color: "#888888",
   },
   description: {
-    fontSize: 12,
-    color: "#444",
-    marginVertical: 8,
+    fontSize: 13,
+    color: "#bbbbbb",
+    marginTop: 6,
+    marginBottom: 10,
   },
   actions: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 10,
+    justifyContent: "flex-start",
   },
   actionBtn: {
-    backgroundColor: "#3C3CE8", // Solid blue background
-    paddingHorizontal: 16,
+    backgroundColor: "#3C3CE8",
     paddingVertical: 6,
-    borderRadius: 20, // Rounded corners
-    alignItems: "center",
-    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: 20,
   },
-
   actionText: {
-    color: "#fff", // White text
-    fontSize: 14,
-    fontWeight: "bold",
+    color: "#ffffff",
+    fontWeight: "600",
+    fontSize: 13,
   },
 });

@@ -17,6 +17,7 @@ import axios from "axios";
 import MapView, { Marker } from "react-native-maps";
 import MapPicker from "../maps/MapScreen";
 import { Modal, FlatList, Pressable } from "react-native";
+import { IPADDRESS } from "@env";
 
 export default function IssueEditor() {
   const [title, setTitle] = useState("");
@@ -85,7 +86,7 @@ export default function IssueEditor() {
 
     try {
       const response = await axios.post(
-        "http://192.168.1.7:5001/api/message/",
+        IPADDRESS +":5001/api/message/",
         formData,
         {
           headers: { "Content-Type": "multipart/form-data" },

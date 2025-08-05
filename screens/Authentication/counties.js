@@ -8,6 +8,8 @@ import {
 } from "react-native";
 import { Button, TextInput } from "react-native-paper";
 import { Ionicons } from "@expo/vector-icons";
+import { IPADDRESS } from "@env";
+
 import AsyncStorage from "@react-native-async-storage/async-storage";
 const CountiesList = ({ navigation }) => {
   const [sel_counties, setselCounties] = useState([]);
@@ -26,7 +28,7 @@ const CountiesList = ({ navigation }) => {
     const fetchCounties = async () => {
       try {
         const response = await fetch(
-          "http://192.168.8.126:5001/api/county/get_counties"
+          IPADDRESS + ":5001/api/county/get_counties"
         );
         const result = await response.json();
         if (result && result.data) {
@@ -68,7 +70,7 @@ const CountiesList = ({ navigation }) => {
       let id = await AsyncStorage.getItem("userId");
       id = parseInt(id);
       const response = fetch(
-        "http://192.168.8.126:5001/api/county/follow_counties",
+        IPADDRESS +":5001/api/county/follow_counties",
         {
           method: "POST",
           headers: {
