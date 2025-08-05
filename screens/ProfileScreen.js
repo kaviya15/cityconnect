@@ -1,68 +1,116 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   ScrollView,
+  ActivityIndicator,
+  Image,
+  Dimensions,
+  Alert,
 } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons"; // Profile icon from Expo icons
-import AsyncStorage from "@react-native-async-storage/async-storage"; // For clearing session
+import { Feather } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import axios from "axios";
+import { IPADDRESS } from "@env";
+
+const API_BASE_URL = `${IPADDRESS}:5001/api/users`;
 
 const Profile = ({ navigation }) => {
-  const [userName, setUserName] = useState("John Doe"); // Example user name
-  const [selectedCounties, setSelectedCounties] = useState([
-    "County 1",
-    "County 2",
-    "County 3",
-  ]); // Example counties list
+  const [profileData, setProfileData] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // Handle logout
-  const handleLogout = async () => {
+  const fetchProfile = async () => {
     try {
-      await AsyncStorage.removeItem("userToken"); // Clear session token
-      console.log("User logged out");
+      let userId = await AsyncStorage.getItem("userId");
+      userId = "6873a110d2a4ab4d5011899a"; // force for dev
+      if (!userId) {
+        Alert.alert("Error", "User ID not found.");
+        return;
+      }
 
-      // Redirect to login screen
-      navigation.navigate("Login");
+      const response = await axios.get(`${API_BASE_URL}/profile/${userId}`);
+      setProfileData(response.data);
+      setLoading(false);
     } catch (error) {
-      console.error("Error logging out:", error);
+      console.error("Error fetching profile:", error);
+      Alert.alert("Error", "Unable to load profile.");
+      setLoading(false);
     }
   };
 
+  const handleLogout = async () => {
+    await AsyncStorage.removeItem("userToken");
+    await AsyncStorage.removeItem("userId");
+    navigation.navigate("Login");
+  };
+
   useEffect(() => {
-    const fetchFollowingCounties = async () => { };
-  });
+    fetchProfile();
+  }, []);
+
+  if (loading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#1DA1F2" />
+      </View>
+    );
+  }
+
+  if (!profileData) return null;
+
+  const { name, followedCounties, issuesCreated } = profileData;
+  const username = name.toLowerCase().replace(/\s+/g, "_");
+
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.profileHeader}>
-        {/* Profile Icon */}
-        <MaterialCommunityIcons
-          name="account-circle"
-          size={100}
-          color="#1DA1F2"
-        />
+      {/* HEADER */}
+      <View style={styles.headerBanner} />
 
-        {/* User Name */}
-        <Text style={styles.userName}>{userName}</Text>
+      {/* PROFILE PIC */}
+      <View style={styles.profileImageWrapper}>
+        <Image
+          source="" // Replace with user profile pic if available
+          style={styles.profileImage}
+        />
       </View>
 
-      <View style={styles.countiesContainer}>
-        <Text style={styles.sectionTitle}>Selected Counties:</Text>
-        {/* Display selected counties */}
-        {selectedCounties.length > 0 ? (
-          selectedCounties.map((county, index) => (
-            <Text key={index} style={styles.countyItem}>
-              - {county}
-            </Text>
+      {/* NAME + HANDLE + BUTTON */}
+      <View style={styles.headerContent}>
+        <View style={styles.nameRow}>
+          <View>
+            <Text style={styles.name}>{name}</Text>
+            <Text style={styles.username}>@{username}</Text>
+          </View>
+          <TouchableOpacity style={styles.editButton}>
+            <Text style={styles.editButtonText}>Edit Profile</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* FOLLOWED COUNTIES */}
+      <View style={styles.infoBlock}>
+        <Text style={styles.blockTitle}>Counties You Follow</Text>
+        {followedCounties.length > 0 ? (
+          followedCounties.map((county, index) => (
+            <View key={index} style={styles.countyRow}>
+              <Feather name="map-pin" size={16} color="#555" />
+              <Text style={styles.countyText}>{county}</Text>
+            </View>
           ))
         ) : (
-          <Text>No counties selected</Text>
+          <Text style={styles.emptyText}>No counties followed.</Text>
         )}
       </View>
 
-      {/* Logout Button */}
+      {/* ISSUES CREATED */}
+      <View style={styles.infoBlock}>
+        <Text style={styles.blockTitle}>Issues Created</Text>
+        <Text style={styles.issueCount}>{issuesCreated}</Text>
+      </View>
+
+      {/* LOGOUT */}
       <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
         <Text style={styles.logoutText}>Log Out</Text>
       </TouchableOpacity>
@@ -70,47 +118,110 @@ const Profile = ({ navigation }) => {
   );
 };
 
+const width = Dimensions.get("window").width;
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
-    backgroundColor: "#f5f8fa", // Background color
+    backgroundColor: "#fff",
   },
-  profileHeader: {
+  centered: {
+    flex: 1,
+    justifyContent: "center",
     alignItems: "center",
-    marginBottom: 30,
   },
-  userName: {
-    fontSize: 24,
+  headerBanner: {
+    height: 120,
+    width: "100%",
+    backgroundColor: "#1DA1F2",
+  },
+  profileImageWrapper: {
+    position: "absolute",
+    top: 80,
+    left: 20,
+    borderWidth: 4,
+    borderColor: "#fff",
+    borderRadius: 50,
+  },
+  profileImage: {
+    height: 80,
+    width: 80,
+    borderRadius: 40,
+    backgroundColor: "#ccc",
+  },
+  headerContent: {
+    marginTop: 50,
+    paddingHorizontal: 20,
+  },
+  nameRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  name: {
+    fontSize: 22,
     fontWeight: "bold",
-    marginTop: 10,
-    color: "#333",
+    color: "#222",
   },
-  countiesContainer: {
-    marginBottom: 30,
+  username: {
+    fontSize: 14,
+    color: "#666",
+    marginTop: 2,
   },
-  sectionTitle: {
-    fontSize: 18,
+  editButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 20,
+  },
+  editButtonText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: "#222",
+  },
+  infoBlock: {
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  blockTitle: {
+    fontSize: 16,
     fontWeight: "600",
     marginBottom: 10,
-    color: "#4A148C",
   },
-  countyItem: {
-    fontSize: 16,
-    color: "#555",
-    marginBottom: 5,
+  countyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  countyText: {
+    fontSize: 15,
+    marginLeft: 6,
+    color: "#444",
+  },
+  emptyText: {
+    fontSize: 15,
+    fontStyle: "italic",
+    color: "#888",
+  },
+  issueCount: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: "#222",
   },
   logoutButton: {
-    backgroundColor: "#FF6347",
-    paddingVertical: 14,
-    borderRadius: 25,
-    marginTop: 20,
+    margin: 20,
+    backgroundColor: "#222",
+    paddingVertical: 12,
+    borderRadius: 8,
     alignItems: "center",
   },
   logoutText: {
     color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
+    fontSize: 16,
+    fontWeight: "500",
   },
 });
 
