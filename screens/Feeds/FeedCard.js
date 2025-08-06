@@ -1,5 +1,15 @@
 import React from "react";
-import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+  Dimensions,
+} from "react-native";
+import { Ionicons, Feather } from "@expo/vector-icons"; // Make sure you have expo/vector-icons
+
+const { height } = Dimensions.get("window");
 
 const FeedCard = ({
   id,
@@ -12,94 +22,120 @@ const FeedCard = ({
 }) => {
   return (
     <View style={styles.card}>
-      <View style={styles.cardContent}>
-        <Text style={styles.title}>{title}</Text>
+      {image && <Image source={{ uri: image }} style={styles.image} />}
 
-        <View style={styles.county_date}>
+      <View style={styles.content}>
+        <Text style={styles.title} numberOfLines={3}>
+          {title}
+        </Text>
+
+        <View style={styles.metaRow}>
           <Text style={styles.county}>{county}</Text>
           <Text style={styles.date}>{date}</Text>
         </View>
 
-        <Text style={styles.description}>{description}</Text>
+        <Text style={styles.description} numberOfLines={5}>
+          {description}
+        </Text>
 
-        <View style={styles.actions}>
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={() => navigation.navigate("IssueDetails", { id })}
-          >
-            <Text style={styles.actionText}>Read More</Text>
+        <TouchableOpacity
+          style={styles.readMoreBtn}
+          onPress={() => navigation.navigate("IssueDetails", { id })}
+        >
+          <Text style={styles.readMoreText}>Read More</Text>
+        </TouchableOpacity>
+
+        <View style={styles.actionRow}>
+          <TouchableOpacity style={styles.actionBtn}>
+            <Ionicons name="heart-outline" size={22} color="#444" />
+            <Text style={styles.actionText}>Like</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.actionBtn}>
+            <Feather name="share" size={20} color="#444" />
+            <Text style={styles.actionText}>Share</Text>
           </TouchableOpacity>
         </View>
       </View>
-      {image && <Image source={{ uri: image }} style={styles.cardImage} />}
     </View>
   );
 };
 
-export default FeedCard;
-
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#1e1e1e",
-    borderRadius: 12,
-    margin: 10,
+    marginVertical: 12,
+    backgroundColor: "#fff",
+    borderRadius: 20,
     overflow: "hidden",
-    flexDirection: "row",
-    alignItems: "center",
+    marginHorizontal: 12,
+    elevation: 5,
     shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
   },
-  cardImage: {
-    width: 120,
-    height: 120,
-    borderRadius: 8,
-    margin: 10,
+  image: {
+    width: "100%",
+    height: height * 0.35,
+    resizeMode: "cover",
   },
-  cardContent: {
-    flex: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-  },
-  county_date: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 6,
+  content: {
+    padding: 16,
   },
   title: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#ffffff",
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#222",
+    marginBottom: 8,
+    lineHeight: 28,
+  },
+  metaRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 8,
   },
   county: {
-    fontSize: 13,
-    color: "#cccccc",
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#444",
   },
   date: {
-    fontSize: 12,
-    color: "#888888",
+    fontSize: 13,
+    color: "#999",
   },
   description: {
-    fontSize: 13,
-    color: "#bbbbbb",
-    marginTop: 6,
-    marginBottom: 10,
+    fontSize: 16,
+    color: "#333",
+    lineHeight: 24,
+    marginBottom: 16,
   },
-  actions: {
+  readMoreBtn: {
+    alignSelf: "flex-start",
+    backgroundColor: "#000",
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 30,
+    marginBottom: 12,
+  },
+  readMoreText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  actionRow: {
     flexDirection: "row",
     justifyContent: "flex-start",
+    gap: 24,
   },
   actionBtn: {
-    backgroundColor: "#3C3CE8",
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   actionText: {
-    color: "#ffffff",
-    fontWeight: "600",
-    fontSize: 13,
+    fontSize: 14,
+    color: "#444",
   },
 });
+
+export default FeedCard;
