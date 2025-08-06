@@ -59,10 +59,6 @@ const LoginScreen = ({ navigation }) => {
         <Text style={styles.socialText}>Sign up with Google</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.socialButton}>
-        <Text style={styles.socialText}>Sign up with Apple</Text>
-      </TouchableOpacity>
-
       <View style={styles.dividerContainer}>
         <View style={styles.divider} />
         <Text style={styles.orText}>OR</Text>
@@ -107,10 +103,6 @@ const LoginScreen = ({ navigation }) => {
               <Text style={styles.socialText}>Sign in with Google</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.socialButton}>
-              <Text style={styles.socialText}>Sign in with Apple</Text>
-            </TouchableOpacity>
-
             <View style={styles.dividerContainer}>
               <View style={styles.divider} />
               <Text style={styles.orText}>or</Text>
@@ -119,7 +111,7 @@ const LoginScreen = ({ navigation }) => {
 
             <TextInput
               style={styles.input}
-              placeholder="Phone, email, or username"
+              placeholder="Email"
               placeholderTextColor="#ccc"
               value={username}
               onChangeText={setUsername}

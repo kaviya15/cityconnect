@@ -15,7 +15,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import { IPADDRESS } from "@env";
 
-const API_BASE_URL = `${IPADDRESS}:5001/api/users`;
+const API_BASE_URL = IPADDRESS + `:5001/api/users`;
 
 const Profile = ({ navigation }) => {
   const [profileData, setProfileData] = useState(null);

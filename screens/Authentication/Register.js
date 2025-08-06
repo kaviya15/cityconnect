@@ -18,7 +18,6 @@ const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const [verifyPassword, setVerifyPassword] = useState("");
 
   const validateEmail = (email) => /^\S+@\S+\.\S+$/.test(email);
 
@@ -126,14 +125,7 @@ const RegisterScreen = ({ navigation }) => {
               onChangeText={setPassword}
             />
 
-            <TextInput
-              style={styles.input}
-              placeholder="Re-enter password"
-              placeholderTextColor="#ccc"
-              secureTextEntry
-              value={verifyPassword}
-              onChangeText={setVerifyPassword}
-            />
+            
 
             <TouchableOpacity style={styles.button} onPress={handleNext}>
               <Text style={styles.buttonText}>Next</Text>
