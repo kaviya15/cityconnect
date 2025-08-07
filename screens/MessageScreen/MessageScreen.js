@@ -1,42 +1,63 @@
+// ✅ Refactored IssueDetailsScreen based on your new design sketch
+
 import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  Image,
   ScrollView,
   ActivityIndicator,
   TouchableOpacity,
-} from "react-native";import { IPADDRESS } from "@env";
-
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
+import { IPADDRESS } from "@env";
+
+// 🧩 Modular components
+import IssueHeader from "./IssueHeader";
+import IssueBody from "./IssueBody";
+import ActionButtons from "./ActionButtons";
+import CommentSection from "./CommentSection";
+import ChatWithAdminModal from "./ChatwithAdminModel";
+import StatusModal from "./StatusModal";
+
 const IssueDetailsScreen = ({ route, navigation }) => {
   const { id } = route.params;
   const [issue, setIssue] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [comment, setComment] = useState("");
+  const [showAdminChat, setShowAdminChat] = useState(false);
+  const [showStatus, setShowStatus] = useState(false);
+
+  const staticComments = [
+    { id: "1", user: "Alice", text: "This needs urgent attention!" },
+    { id: "2", user: "Bob", text: "I noticed this too yesterday." },
+    {
+      id: "3",
+      user: "Charlie",
+      text: "Has anyone reported this to the council?",
+    },
+  ];
 
   useEffect(() => {
     let config = {
       method: "get",
-      maxBodyLength: Infinity,
-      url: IPADDRESS+`:5001/api/message/msg/${id}`,
-      headers: {},
+      url: `${IPADDRESS}:5001/api/message/msg/${id}`,
     };
 
     axios
       .request(config)
       .then((response) => {
         setIssue(response.data.data[0]);
+        setLoading(false);
       })
       .catch((error) => {
         console.log(error);
+        setLoading(false);
       });
   }, [id]);
-
-  useEffect(() => {
-    console.log(issue);
-    setLoading(false);
-  }, [issue]);
 
   if (loading) {
     return (
@@ -46,7 +67,7 @@ const IssueDetailsScreen = ({ route, navigation }) => {
     );
   }
 
-  if (!issue && loading == false) {
+  if (!issue) {
     return (
       <View style={styles.center}>
         <Text>Could not load the issue details.</Text>
@@ -55,37 +76,56 @@ const IssueDetailsScreen = ({ route, navigation }) => {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{issue.title}</Text>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      keyboardVerticalOffset={80}
+    >
+      <View style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={styles.container}>
+          {/* Back Button */}
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}
+          >
+            <Ionicons name="arrow-back" size={24} color="#3C3CE8" />
+          </TouchableOpacity>
 
-      <Image
-        source={{ uri: issue.coverImageUrl }}
-        style={styles.image}
-        resizeMode="cover"
-      />
+          <IssueHeader issue={issue} />
+          <IssueBody issue={issue} />
 
-      <View style={styles.metaContainer}>
-        <Text style={styles.metaText}>
-          Location: <Text style={styles.bold}>{issue.location_name}</Text>
-        </Text>
-        <Text style={styles.metaText}>
-          Issue happened:{" "}
-          <Text style={styles.bold}>
-            {new Date(issue.createdAt).toLocaleString()}
-          </Text>
-        </Text>
+          <ActionButtons
+            onSpeakToAdmin={() => setShowAdminChat(true)}
+            onCheckStatus={() => setShowStatus(true)}
+          />
+
+          <CommentSection
+            comments={staticComments}
+            comment={comment}
+            setComment={setComment}
+            onSend={() => {
+              if (comment.trim()) {
+                console.log("Send comment:", comment);
+                setComment("");
+              }
+            }}
+          />
+        </ScrollView>
+
+        {/* Modals */}
+        <ChatWithAdminModal
+          visible={showAdminChat}
+          onClose={() => setShowAdminChat(false)}
+          issueId={id}
+        />
+
+        <StatusModal
+          visible={showStatus}
+          onClose={() => setShowStatus(false)}
+          status={issue.status || "Initiated"}
+        />
       </View>
-
-      {/* <Text style={styles.descriptionHeader}>📝 Description:</Text> */}
-      <Text style={styles.description}>{issue.fullDescription}</Text>
-
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={() => navigation.goBack()}
-      >
-        <Text style={styles.backButtonText}>← Back</Text>
-      </TouchableOpacity>
-    </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -93,57 +133,19 @@ const styles = StyleSheet.create({
   container: {
     padding: 16,
     backgroundColor: "#fff",
+    paddingBottom: 100,
   },
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 12,
-    textAlign: "center",
-  },
-  image: {
-    width: "100%",
-    height: 200,
-    borderRadius: 12,
-    marginBottom: 20,
-  },
-  metaContainer: {
-    marginBottom: 20,
-  },
-  metaText: {
-    fontSize: 16,
-    marginBottom: 4,
-    color: "#333",
-  },
-  bold: {
-    fontWeight: "600",
-  },
-  descriptionHeader: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginBottom: 6,
-  },
-  description: {
-    fontSize: 16,
-    lineHeight: 22,
-    color: "#444",
-    textAlign: "justify",
-  },
   backButton: {
-    marginTop: 30,
-    backgroundColor: "#3C3CE8",
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  backButtonText: {
-    color: "#fff",
-    fontSize: 16,
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: "#e6f0ff",
+    alignSelf: "flex-start",
+    marginBottom: 16,
   },
 });
 
