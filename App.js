@@ -1,35 +1,58 @@
 import React, { useState, useEffect } from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
-import LoginScreen from "./screens/Authentication/Login";
-import RegisterScreen from "./screens/Authentication/Register";
-import { StyleSheet } from "react-native";
-import counties from "./screens/Authentication/counties";
-import TabNavigator from "./screens/HomeScreen"; // Import TabNavigator
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import axios from "axios";
+import LoginScreen from "./screens/LoginScreen";
+import RegisterScreen from "./screens/Authentication/Register";
+import counties from "./screens/Authentication/counties";
+import TabNavigator from "./screens/HomeScreen";
 import IssueDetailsScreen from "./screens/MessageScreen/MessageScreen";
+
 const Stack = createStackNavigator();
+import { IPADDRESS } from "@env";
 
 const App = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(null);
+  const [feeds, setFeeds] = useState([]);
 
-  // Check if session exists when the app starts
   useEffect(() => {
-    const checkSession = async () => {
+    const checkTokenWithBackend = async () => {
       try {
         const token = await AsyncStorage.getItem("userToken");
-        if (token) {
-          setIsLoggedIn(true); // If token exists, the user is logged in
-        } else {
-          setIsLoggedIn(false); // If no token, user is not logged in
+
+        if (!token) {
+          setIsLoggedIn(false);
+          return;
         }
-      } catch (error) {
-        console.error("Error checking session:", error);
+
+        const res = await axios.get(
+          `${IPADDRESS}:5001/api/users/auth/validate_token`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+        console.log(res, "response");
+
+        if (res.data.valid) {
+          setIsLoggedIn(true);
+        } else {
+          setIsLoggedIn(false);
+          await AsyncStorage.removeItem("userToken");
+          await AsyncStorage.removeItem("userId");
+        }
+      } catch (err) {
+        console.error("Error during token validation:", err.message);
+        setIsLoggedIn(false);
       }
     };
 
-    checkSession();
+    checkTokenWithBackend();
   }, []);
+
+  if (isLoggedIn === null) return null; // Show loading screen if needed
 
   return (
     <NavigationContainer>
@@ -49,11 +72,9 @@ const App = () => {
           component={counties}
           options={{ headerShown: false }}
         />
-        <Stack.Screen
-          name="TabNavigator" // Navigate here once logged in
-          component={TabNavigator}
-          options={{ headerShown: false }}
-        />
+        <Stack.Screen name="TabNavigator" options={{ headerShown: false }}>
+          {(props) => <TabNavigator {...props} feeds={feeds} />}
+        </Stack.Screen>
         <Stack.Screen
           name="IssueDetails"
           component={IssueDetailsScreen}
@@ -63,18 +84,5 @@ const App = () => {
     </NavigationContainer>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    marginTop: 50,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 10,
-    textAlign: "center",
-    color: "black",
-  },
-});
 
 export default App;
