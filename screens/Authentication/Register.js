@@ -22,7 +22,7 @@ const RegisterScreen = ({ navigation }) => {
   const validateEmail = (email) => /^\S+@\S+\.\S+$/.test(email);
 
   const handleNext = async () => {
-    if (!email || !password || !verifyPassword || !name) {
+    if (!email || !password || !name) {
       Alert.alert("Error", "All fields are required!");
       return;
     }
@@ -32,13 +32,9 @@ const RegisterScreen = ({ navigation }) => {
       return;
     }
 
-    if (password !== verifyPassword) {
-      Alert.alert("Error", "Passwords do not match!");
-      return;
-    }
-
     try {
-      const response = await fetch(IPADDRESS + ":5001/api/auth/signup", {
+      console.log("nw", IPADDRESS + ":5001/api/users/signup");
+      const response = await fetch(IPADDRESS + ":5001/api/users/signup", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -46,7 +42,7 @@ const RegisterScreen = ({ navigation }) => {
         body: JSON.stringify({
           email,
           password,
-          verify_password: verifyPassword,
+          name,
         }),
       });
 
@@ -124,8 +120,6 @@ const RegisterScreen = ({ navigation }) => {
               value={password}
               onChangeText={setPassword}
             />
-
-            
 
             <TouchableOpacity style={styles.button} onPress={handleNext}>
               <Text style={styles.buttonText}>Next</Text>
