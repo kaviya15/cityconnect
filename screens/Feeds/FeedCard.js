@@ -7,9 +7,9 @@ import {
   TouchableOpacity,
   Dimensions,
 } from "react-native";
-import { Ionicons, Feather } from "@expo/vector-icons"; // Make sure you have expo/vector-icons
+import { Feather } from "@expo/vector-icons";
 
-const { height } = Dimensions.get("window");
+const { width } = Dimensions.get("window");
 
 const FeedCard = ({
   id,
@@ -22,119 +22,99 @@ const FeedCard = ({
 }) => {
   return (
     <View style={styles.card}>
-      {image && <Image source={{ uri: image }} style={styles.image} />}
-
-      <View style={styles.content}>
-        <Text style={styles.title} numberOfLines={3}>
-          {title}
-        </Text>
-
-        <View style={styles.metaRow}>
-          <Text style={styles.county}>{county}</Text>
-          <Text style={styles.date}>{date}</Text>
+      <TouchableOpacity
+        style={styles.readMoreBtn}
+        onPress={() => navigation.navigate("IssueDetails", { id })}
+      >
+        <View>
+          {image && (
+            <View>
+              <Image source={{ uri: image }} style={styles.image} />
+              {/* Save + Share Icons at bottom-right of image */}
+              <View style={styles.iconOverlay}>
+                <TouchableOpacity style={styles.iconButton}>
+                  <Feather name="share" size={18} color="#fff" />
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.iconButton}>
+                  <Feather name="bookmark" size={18} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
         </View>
 
-        <Text style={styles.description} numberOfLines={5}>
-          {description}
-        </Text>
+        <View style={styles.content}>
+          <Text style={styles.title}>{title}</Text>
 
-        <TouchableOpacity
-          style={styles.readMoreBtn}
-          onPress={() => navigation.navigate("IssueDetails", { id })}
-        >
-          <Text style={styles.readMoreText}>Read More</Text>
-        </TouchableOpacity>
+          <Text style={styles.description} numberOfLines={6}>
+            {description}
+          </Text>
 
-        <View style={styles.actionRow}>
-          <TouchableOpacity style={styles.actionBtn}>
-            <Ionicons name="heart-outline" size={22} color="#444" />
-            <Text style={styles.actionText}>Like</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionBtn}>
-            <Feather name="share" size={20} color="#444" />
-            <Text style={styles.actionText}>Share</Text>
-          </TouchableOpacity>
+          <View style={styles.metaRow}>
+            <Text style={styles.date}>{date}</Text>
+            <Text style={styles.county}>Posted by {county}</Text>
+          </View>
         </View>
-      </View>
+      </TouchableOpacity>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    marginVertical: 12,
+    width: width - 20,
     backgroundColor: "#fff",
-    borderRadius: 20,
-    overflow: "hidden",
-    marginHorizontal: 12,
-    elevation: 5,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
+    borderRadius: 10,
+    marginBottom: 16,
+    marginHorizontal: 10,
+    overflow: "hidden", // important to clip the image and icons inside rounded border
   },
   image: {
     width: "100%",
-    height: height * 0.35,
+    height: 300,
     resizeMode: "cover",
   },
+  iconOverlay: {
+    position: "absolute",
+    bottom: 10,
+    right: 10,
+    flexDirection: "row",
+    gap: 12,
+  },
+  iconButton: {
+    backgroundColor: "rgba(0,0,0,0.5)",
+    padding: 6,
+    borderRadius: 16,
+  },
   content: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
   title: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "bold",
-    color: "#222",
+    color: "#000",
     marginBottom: 8,
-    lineHeight: 28,
+  },
+  description: {
+    fontSize: 15,
+    color: "#333",
+    lineHeight: 22,
   },
   metaRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  county: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#444",
+    marginTop: 16,
   },
   date: {
     fontSize: 13,
     color: "#999",
   },
-  description: {
-    fontSize: 16,
-    color: "#333",
-    lineHeight: 24,
-    marginBottom: 16,
-  },
-  readMoreBtn: {
-    alignSelf: "flex-start",
-    backgroundColor: "#000",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 30,
-    marginBottom: 12,
-  },
-  readMoreText: {
-    color: "#fff",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  actionRow: {
-    flexDirection: "row",
-    justifyContent: "flex-start",
-    gap: 24,
-  },
-  actionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  actionText: {
-    fontSize: 14,
-    color: "#444",
+  county: {
+    fontSize: 13,
+    color: "#999",
+    fontStyle: "italic",
   },
 });
 

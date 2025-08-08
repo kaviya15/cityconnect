@@ -4,15 +4,17 @@ import FeedCard from "./FeedCard";
 import SearchBar from "../searchbar";
 import axios from "axios";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";import { IPADDRESS } from "@env";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { IPADDRESS } from "@env";
 
 const FeedScreen = ({ navigation }) => {
+  console.log("rendering feed");
   const [feeds, setFeeds] = useState([]);
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
   useEffect(() => {
     // Sample feed items with categories and images
-
+    //  let userId = await AsyncStorage.getItem("userId");  //change this
     let data = JSON.stringify({
       user_id: "6873a110d2a4ab4d5011899a",
     });
@@ -20,12 +22,13 @@ const FeedScreen = ({ navigation }) => {
     let config = {
       method: "post",
       maxBodyLength: Infinity,
-      url: IPADDRESS +":5001/api/message/get_feeds",
+      url: IPADDRESS + ":5001/api/message/get_feeds",
       headers: {
         "Content-Type": "application/json",
       },
       data: data,
     };
+    console.log(config);
 
     axios
       .request(config)
@@ -50,9 +53,9 @@ const FeedScreen = ({ navigation }) => {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingBottom: tabBarHeight + insets.bottom + 20,
-          paddingHorizontal: 16,
-          paddingTop: 10,
-          gap: 16,
+          paddingHorizontal: 0,
+          paddingTop: 0,
+          gap: 0,
         }}
       >
         {feeds.map((feed) => (
@@ -62,7 +65,7 @@ const FeedScreen = ({ navigation }) => {
             county={feed.location_name}
             title={feed.title}
             date={feed.createdAt.split("T")[0]}
-            description={feed.shortDescription}
+            description={feed.fullDescription}
             category={feed.tags.join(" ")}
             image={feed.coverImageUrl}
             navigation={navigation}
