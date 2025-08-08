@@ -22,6 +22,7 @@ import ActionButtons from "./ActionButtons";
 import CommentSection from "./CommentSection";
 import ChatWithAdminModal from "./ChatwithAdminModel";
 import StatusModal from "./StatusModal";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const IssueDetailsScreen = ({ route, navigation }) => {
   const { id } = route.params;
@@ -30,18 +31,9 @@ const IssueDetailsScreen = ({ route, navigation }) => {
   const [comment, setComment] = useState("");
   const [showAdminChat, setShowAdminChat] = useState(false);
   const [showStatus, setShowStatus] = useState(false);
+  const [listComments, setListComments] = useState([]);
 
-  const staticComments = [
-    { id: "1", user: "Alice", text: "This needs urgent attention!" },
-    { id: "2", user: "Bob", text: "I noticed this too yesterday." },
-    {
-      id: "3",
-      user: "Charlie",
-      text: "Has anyone reported this to the council?",
-    },
-  ];
-
-  useEffect(() => {
+  const getMessage = () => {
     let config = {
       method: "get",
       url: `${IPADDRESS}:5001/api/message/msg/${id}`,
@@ -57,6 +49,66 @@ const IssueDetailsScreen = ({ route, navigation }) => {
         console.log(error);
         setLoading(false);
       });
+  };
+  const getComments = async () => {
+    try {
+      const response = await axios.get(`${IPADDRESS}:5001/api/comments/${id}`);
+      setListComments(response.data); // make sure your backend sends plain array
+      console.log(response.data, "comment daata", id);
+    } catch (error) {
+      console.log("Error fetching comments:", error);
+    }
+  };
+  const handleLikeComment = async (commentId) => {
+    // send to backend, then update local state
+  };
+  const handleSendComment = async () => {
+    if (!comment.trim()) return;
+    let userId = await AsyncStorage.getItem("userId");
+    const payload = {
+      messageId: id, // Replace with dynamic id if needed
+      userId: userId, // Replace with actual logged-in user ID
+      text: comment.trim(),
+    };
+
+    try {
+      const response = await axios.post(
+        `${IPADDRESS}:5001/api/comments`,
+        payload
+      );
+
+      const newComment = response.data;
+
+      // Update UI with the new comment at the top of the list
+      setListComments((prev) => [newComment, ...prev]);
+      setComment(""); // Clear the input box
+    } catch (error) {
+      console.error("Error sending comment:", error);
+    }
+  };
+
+  const handleReplyToComment = async (parentId, replyText) => {
+    const newReply = {
+      messageId: id,
+      userId: "YOUR_USER_ID",
+      text: replyText,
+      parentId: parentId,
+    };
+
+    const res = await axios.post(`${IPADDRESS}:5001/api/comments`, newReply);
+
+    // add reply to correct comment
+    setListComments((prev) =>
+      prev.map((comment) =>
+        comment._id === parentId
+          ? { ...comment, replies: [...(comment.replies || []), res.data] }
+          : comment
+      )
+    );
+  };
+  useEffect(() => {
+    getMessage();
+    getComments();
   }, [id]);
 
   if (loading) {
@@ -99,17 +151,7 @@ const IssueDetailsScreen = ({ route, navigation }) => {
             onCheckStatus={() => setShowStatus(true)}
           />
 
-          <CommentSection
-            comments={staticComments}
-            comment={comment}
-            setComment={setComment}
-            onSend={() => {
-              if (comment.trim()) {
-                console.log("Send comment:", comment);
-                setComment("");
-              }
-            }}
-          />
+          <CommentSection messageId={id} />
         </ScrollView>
 
         {/* Modals */}
