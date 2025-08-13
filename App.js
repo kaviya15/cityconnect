@@ -8,6 +8,7 @@ import RegisterScreen from "./screens/Authentication/Register";
 import counties from "./screens/Authentication/counties";
 import TabNavigator from "./screens/HomeScreen";
 import IssueDetailsScreen from "./screens/MessageScreen/MessageScreen";
+import { Platform } from "react-native";
 
 const Stack = createStackNavigator();
 import { IPADDRESS } from "@env";
@@ -17,10 +18,11 @@ const App = () => {
   const [feeds, setFeeds] = useState([]);
 
   useEffect(() => {
+    console.log("rendering app");
     const checkTokenWithBackend = async () => {
       try {
         const token = await AsyncStorage.getItem("userToken");
-
+        console.log("Token", token);
         if (!token) {
           setIsLoggedIn(false);
           return;
