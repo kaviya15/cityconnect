@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
@@ -34,6 +33,7 @@ const IssueDetailsScreen = ({ route, navigation }) => {
   const [listComments, setListComments] = useState([]);
 
   const getMessage = () => {
+    console.log("Getting messsage fowwr", id);
     let config = {
       method: "get",
       url: `${IPADDRESS}:5001/api/message/msg/${id}`,
@@ -130,7 +130,7 @@ const IssueDetailsScreen = ({ route, navigation }) => {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={undefined}
       keyboardVerticalOffset={80}
     >
       <View style={{ flex: 1 }}>
@@ -164,7 +164,7 @@ const IssueDetailsScreen = ({ route, navigation }) => {
         <StatusModal
           visible={showStatus}
           onClose={() => setShowStatus(false)}
-          status={issue.status || "Initiated"}
+          issueId={issue._id}
         />
       </View>
     </KeyboardAvoidingView>
