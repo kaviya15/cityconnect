@@ -6,6 +6,7 @@ import axios from "axios";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { IPADDRESS } from "@env";
+import MapView from "react-native-maps";
 
 const FeedScreen = ({ navigation }) => {
   console.log("rendering feed");
@@ -28,7 +29,7 @@ const FeedScreen = ({ navigation }) => {
       },
       data: data,
     };
-    console.log(config);
+    console.log(config, "213");
 
     axios
       .request(config)
@@ -48,6 +49,7 @@ const FeedScreen = ({ navigation }) => {
       <View>
         <Text style={styles.headerText}>CityConnect</Text>
       </View>
+
       <SearchBar />
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -67,7 +69,7 @@ const FeedScreen = ({ navigation }) => {
             date={feed.createdAt.split("T")[0]}
             description={feed.fullDescription}
             category={feed.tags.join(" ")}
-            image={feed.coverImageUrl}
+            image={feed.mediaUrls ? feed.mediaUrls[0] : null}
             navigation={navigation}
           />
         ))}

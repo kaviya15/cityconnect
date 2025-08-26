@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,10 +6,14 @@ import {
   Image,
   TouchableOpacity,
   Dimensions,
+  Alert,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { IPADDRESS } from "@env";
 
 const { width } = Dimensions.get("window");
+const API_BASE = IPADDRESS + ":5001/api/saved";
 
 const FeedCard = ({
   id,
@@ -20,6 +24,47 @@ const FeedCard = ({
   image,
   navigation,
 }) => {
+  const [saved, setSaved] = useState(false);
+  const [userId, setUserId] = useState(null);
+
+  useEffect(() => {
+    (async () => {
+      const uid = await AsyncStorage.getItem("userId");
+      setUserId(uid);
+    })();
+  }, []);
+
+  const toggleSave = async () => {
+    if (!userId) {
+      Alert.alert("Login required", "You must be logged in to save issues");
+      return;
+    }
+
+    try {
+      if (saved) {
+        // 🔹 Unsave
+        await fetch(`${API_BASE}/unsave`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId, issueId: id }),
+        });
+        setSaved(false);
+      } else {
+        // 🔹 Save
+        
+        await fetch(`${API_BASE}/save`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId, issueId: id }),
+        });
+        setSaved(true);
+      }
+    } catch (err) {
+      Alert.alert("Error", "Something went wrong while saving");
+      console.error("Save error:", err);
+    }
+  };
+
   return (
     <View style={styles.card}>
       <TouchableOpacity
@@ -30,13 +75,22 @@ const FeedCard = ({
           {image && (
             <View>
               <Image source={{ uri: image }} style={styles.image} />
-              {/* Save + Share Icons at bottom-right of image */}
+              {/* Save + Share Icons */}
               <View style={styles.iconOverlay}>
                 <TouchableOpacity style={styles.iconButton}>
                   <Feather name="share" size={18} color="#fff" />
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.iconButton}>
-                  <Feather name="bookmark" size={18} color="#fff" />
+
+                {/* Bookmark toggle */}
+                <TouchableOpacity
+                  style={styles.iconButton}
+                  onPress={toggleSave}
+                >
+                  <Feather
+                    name={saved ? "bookmark" : "bookmark"}
+                    size={18}
+                    color={saved ? "yellow" : "#fff"}
+                  />
                 </TouchableOpacity>
               </View>
             </View>
@@ -67,7 +121,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginBottom: 16,
     marginHorizontal: 10,
-    overflow: "hidden", // important to clip the image and icons inside rounded border
+    overflow: "hidden",
   },
   image: {
     width: "100%",
