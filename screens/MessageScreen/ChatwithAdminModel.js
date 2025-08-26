@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   Modal,
   View,
@@ -8,36 +8,115 @@ import {
   FlatList,
   TextInput,
   KeyboardAvoidingView,
-  Platform,
   Dimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { io } from "socket.io-client";
+import { IPADDRESS } from "@env";
+
+const API_BASE = `${IPADDRESS}:5001/api/conversation`;
+const SOCKET_URL = `${IPADDRESS}:5001`;
+const socket = io(SOCKET_URL, { transports: ["websocket"] });
 
 const ChatWithAdminModal = ({ visible, onClose, issueId }) => {
-  const [messages, setMessages] = useState([
-    { id: "1", sender: "Admin", message: "Thanks for reporting this." },
-    { id: "2", sender: "You", message: "Any update on the issue?" },
-    { id: "3", sender: "Admin", message: "It’s under review now." },
-  ]);
+  const [conversation, setConversation] = useState(null);
+  const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState("");
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const flatListRef = useRef(null);
 
-  const handleSend = () => {
-    if (newMessage.trim() === "") return;
-    const newEntry = {
-      id: String(messages.length + 1),
-      sender: "You",
-      message: newMessage.trim(),
+  // Load logged-in userId once
+  useEffect(() => {
+    const loadUserId = async () => {
+      const uid = await AsyncStorage.getItem("userId");
+      setCurrentUserId(uid);
     };
-    setMessages([...messages, newEntry]);
+    loadUserId();
+  }, []);
+
+  // Load existing conversation (if any) when modal opens
+  useEffect(() => {
+    if (!visible) return;
+
+    const loadConversation = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/check_convo/${issueId}`);
+        const conv = await res.json();
+
+        if (conv) {
+          console.log("conv" , conv)
+          setConversation(conv);
+          setMessages(conv.messages || []);
+          socket.emit("conversation:join", conv._id);
+        } else {
+          console.log("No conversation yet for this issue");
+        }
+      } catch (err) {
+        console.error("Error loading conversation:", err);
+      }
+    };
+
+    loadConversation();
+
+    // Listen for new messages
+    socket.on("message:new", (msg) => {
+      if (msg.conversationId === conversation?._id) {
+        setMessages((prev) => [...prev, msg]);
+      }
+    });
+
+    // Cleanup
+    return () => {
+      if (conversation?._id) {
+        socket.emit("conversation:leave", conversation._id);
+      }
+      socket.off("message:new");
+    };
+  }, [visible]);
+
+  // Send message (create conversation if needed)
+  const handleSend = async () => {
+    if (!newMessage.trim()) return;
+    let userId = await AsyncStorage.getItem("userId");
+
+    let conv = conversation;
+
+    // If conversation doesn't exist yet → create
+    if (!conv) {
+      try {
+        const res = await fetch(`${API_BASE}/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            issueId,
+            starterId: userId,
+            starterType: "user",
+          }),
+        });
+        conv = await res.json();
+        setConversation(conv);
+        socket.emit("conversation:join", conv._id);
+      } catch (err) {
+        console.error("Error creating conversation:", err);
+        return;
+      }
+    }
+
+    // Emit message via socket
+    socket.emit("message:send", {
+      conversationId: conv._id,
+      senderId: userId,
+      senderType: "user",
+      message: newMessage.trim(),
+    });
+
     setNewMessage("");
   };
 
   return (
     <Modal animationType="fade" transparent visible={visible}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.backdrop}
-      >
+      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
         <View style={styles.container}>
           {/* Header */}
           <View style={styles.header}>
@@ -49,22 +128,33 @@ const ChatWithAdminModal = ({ visible, onClose, issueId }) => {
 
           {/* Chat List */}
           <FlatList
+            ref={flatListRef}
             data={messages}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item, idx) => idx.toString()}
             contentContainerStyle={styles.messageList}
-            renderItem={({ item }) => (
-              <View
-                style={[
-                  styles.messageBubble,
-                  item.sender === "You"
-                    ? styles.userBubble
-                    : styles.adminBubble,
-                ]}
-              >
-                <Text style={styles.sender}>{item.sender}</Text>
-                <Text>{item.message}</Text>
-              </View>
-            )}
+            renderItem={({ item }) => {
+              // console.log("item" , item)
+              const isMe = item.senderId === currentUserId;
+              return (
+                <View
+                  style={[
+                    styles.messageBubble,
+                    isMe ? styles.userBubble : styles.adminBubble,
+                  ]}
+                >
+                  <Text style={styles.sender}>
+                    {isMe ? "You" : item.senderType=="admin" ? item.senderType:item.senderName}
+                  </Text>
+                  <Text>{item.message}</Text>
+                  <Text style={styles.timestamp}>
+                    {new Date(item.createdAt).toLocaleTimeString()}
+                  </Text>
+                </View>
+              );
+            }}
+            onContentSizeChange={() =>
+              flatListRef.current?.scrollToEnd({ animated: true })
+            }
           />
 
           {/* Input Row */}
@@ -137,7 +227,13 @@ const styles = StyleSheet.create({
   },
   sender: {
     fontWeight: "bold",
-    marginBottom: 4,
+    marginBottom: 2,
+  },
+  timestamp: {
+    fontSize: 11,
+    color: "#999",
+    marginTop: 2,
+    textAlign: "right",
   },
   inputRow: {
     flexDirection: "row",
