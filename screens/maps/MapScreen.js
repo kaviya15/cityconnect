@@ -28,6 +28,7 @@ const MapPicker = ({ onLocationSelect }) => {
 
   const handleLocateMe = async () => {
     const loc = await Location.getCurrentPositionAsync({});
+    console.log("loc coords", loc);
     const coords = {
       latitude: loc.coords.latitude,
       longitude: loc.coords.longitude,
@@ -44,22 +45,26 @@ const MapPicker = ({ onLocationSelect }) => {
 
   const handleMapPress = (e) => {
     const coords = e.nativeEvent.coordinate;
+    console.log("coords", coords);
     setMarker(coords);
     onLocationSelect(coords);
   };
 
   return (
     <View style={styles.container}>
+
+
       <MapView
         ref={mapRef}
-        style={styles.map}
+        style={{ flex: 1 }}
+        // style={styles.map}
         onPress={handleMapPress}
-        showsUserLocation={true}
+        showsUserLocation={false}
         initialRegion={{
-          latitude: 53.344,
-          longitude: -6.267,
-          latitudeDelta: 0.01,
-          longitudeDelta: 0.01,
+          latitude: 53.34783,
+          longitude: -6.268072,
+          latitudeDelta: 0.05,
+          longitudeDelta: 0.05,
         }}
       >
         {marker && (
@@ -91,7 +96,8 @@ const styles = StyleSheet.create({
     width: Dimensions.get("window").width,
   },
   map: {
-    ...StyleSheet.absoluteFillObject,
+   width:"100%",
+   height:"100%"
   },
   locateBtn: {
     flexDirection: "row",
