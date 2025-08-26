@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Modal,
   View,
@@ -6,13 +6,56 @@ import {
   StyleSheet,
   TouchableOpacity,
   Dimensions,
+  FlatList,
+  ScrollView,
 } from "react-native";
+import { IPADDRESS } from "@env";
 
-const STATUS_STEPS = ["Started", "In Progress", "Hold", "Completed"];
+const STATUS_STEPS = ["Open", "In Progress", "Resolved"];
+const API_BASE = IPADDRESS + ":5001/api/status";
 
-const StatusModal = ({ visible, onClose, status }) => {
-  const currentStepIndex = STATUS_STEPS.findIndex(
-    (step) => step.toLowerCase() === status.toLowerCase()
+const StatusModal = ({ visible, onClose, issueId }) => {
+  const [history, setHistory] = useState([]);
+
+  // fetch history on open
+  useEffect(() => {
+    console.log(
+      "status modal being called",
+      visible,
+      issueId,
+      `${API_BASE}/issue/${issueId}`
+    );
+    (async () => {
+      console.log("callign");
+      console.log(await fetch(`${API_BASE}/issue/${issueId}`), "status--");
+    })();
+    if (visible && issueId) {
+      console.log("inside--- status model check");
+      fetch(`${API_BASE}/issue/${issueId}`)
+        .then((res) => res.json())
+        .then(setHistory)
+        .catch((err) => console.error("Failed to load status history", err));
+      console.log(history, "history");
+    }
+  }, [visible, issueId]);
+
+  // determine current status from latest history
+  const currentStatus =
+    history.length > 0 ? history[history.length - 1].stage : "Open";
+
+  const renderHistoryItem = ({ item }) => (
+    <View style={styles.timelineItem}>
+      <View style={styles.timelineDot} />
+      <View style={styles.timelineContent}>
+        <View style={styles.timelineHeader}>
+          <Text style={styles.timelineStage}>{item.stage}</Text>
+          <Text style={styles.timelineDate}>
+            {new Date(item.createdAt).toLocaleString()}
+          </Text>
+        </View>
+        <Text style={styles.timelineNote}>{item.infoText}</Text>
+      </View>
+    </View>
   );
 
   return (
@@ -27,32 +70,42 @@ const StatusModal = ({ visible, onClose, status }) => {
             </TouchableOpacity>
           </View>
 
-          {/* Stepper */}
-          <View style={styles.stepperContainer}>
-            {STATUS_STEPS.map((label, index) => {
-              const isActive = index <= currentStepIndex;
-
-              return (
-                <View key={label} style={styles.stepContainer}>
-                  {/* Circle */}
-                  <View
+          <ScrollView>
+            {/* Status stepper */}
+            <Text style={styles.label}>Current Status</Text>
+            <View style={styles.statusRow}>
+              {STATUS_STEPS.map((s) => (
+                <View
+                  key={s}
+                  style={[
+                    styles.statusBtn,
+                    currentStatus === s && styles.statusBtnActive,
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.circle,
-                      isActive ? styles.activeCircle : styles.inactiveCircle,
+                      styles.statusBtnText,
+                      currentStatus === s && styles.statusBtnTextActive,
                     ]}
-                  />
-                  {/* Line */}
-                  {index !== STATUS_STEPS.length - 1 && (
-                    <View
-                      style={[styles.line, isActive && styles.activeLine]}
-                    />
-                  )}
-                  {/* Label */}
-                  <Text style={styles.stepLabel}>{label}</Text>
+                  >
+                    {s}
+                  </Text>
                 </View>
-              );
-            })}
-          </View>
+              ))}
+            </View>
+
+            {/* History */}
+            {history.length > 0 && (
+              <View style={{ marginTop: 16 }}>
+                <Text style={styles.label}>Previous Updates</Text>
+                <FlatList
+                  data={[...history].reverse()}
+                  keyExtractor={(_, i) => i.toString()}
+                  renderItem={renderHistoryItem}
+                />
+              </View>
+            )}
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -70,68 +123,52 @@ const styles = StyleSheet.create({
   },
   modalBox: {
     width: width * 0.9,
-    height: height * 0.5,
+    height: height * 0.7,
     backgroundColor: "#fff",
     borderRadius: 20,
     padding: 20,
-    justifyContent: "flex-start",
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 24,
+    marginBottom: 16,
   },
-  title: {
-    fontSize: 18,
-    fontWeight: "bold",
+  title: { fontSize: 18, fontWeight: "bold" },
+  closeBtn: { fontSize: 20, color: "#3C3CE8", fontWeight: "bold" },
+  label: { fontSize: 14, fontWeight: "600", marginVertical: 6 },
+  statusRow: { flexDirection: "row", marginBottom: 12 },
+  statusBtn: {
+    borderWidth: 1,
+    borderColor: "#d1d5db",
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    marginRight: 8,
   },
-  closeBtn: {
-    fontSize: 20,
-    color: "#3C3CE8",
-    fontWeight: "bold",
-  },
-  stepperContainer: {
+  statusBtnActive: { backgroundColor: "#3C3CE8" },
+  statusBtnText: { fontSize: 14, color: "#333" },
+  statusBtnTextActive: { color: "#fff" },
+  // timeline styles
+  timelineItem: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    position: "relative",
-    marginTop: 20,
-    paddingHorizontal: 5,
+    marginBottom: 12,
   },
-  stepContainer: {
-    alignItems: "center",
-    flex: 1,
-  },
-  circle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    zIndex: 1,
-  },
-  activeCircle: {
+  timelineDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: "#3C3CE8",
-  },
-  inactiveCircle: {
-    backgroundColor: "#d1d5db",
-  },
-  line: {
-    position: "absolute",
-    top: 10,
-    left: "50%",
-    width: "100%",
-    height: 2,
-    backgroundColor: "#d1d5db",
-    zIndex: 0,
-  },
-  activeLine: {
-    backgroundColor: "#3C3CE8",
-  },
-  stepLabel: {
     marginTop: 6,
-    fontSize: 12,
-    textAlign: "center",
-    color: "#333",
+    marginRight: 8,
   },
+  timelineContent: { flex: 1 },
+  timelineHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  timelineStage: { fontSize: 13, fontWeight: "600" },
+  timelineDate: { fontSize: 11, color: "#666" },
+  timelineNote: { fontSize: 12, color: "#444", marginTop: 2 },
 });
 
 export default StatusModal;
