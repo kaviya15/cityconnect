@@ -1,31 +1,57 @@
 import React from "react";
-import { View, Text, Image, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  Image,
+  StyleSheet,
+  ScrollView,
+  Dimensions,
+} from "react-native";
+
+const screenWidth = Dimensions.get("window").width;
 
 const IssueHeader = ({ issue }) => {
+  console.log(issue , "medias");
   if (!issue) return null;
 
   return (
-    <View>
+    <View style={styles.headerContainer}>
       <Text style={styles.title}>{issue.title}</Text>
-      {issue.coverImageUrl && (
-        <Image source={{ uri: issue.coverImageUrl }} style={styles.image} />
+
+      {issue.mediaUrls?.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.scroll}
+        >
+          {issue.mediaUrls.map((url, idx) => (
+            <Image
+              key={idx}
+              source={{ uri: url }}
+              style={styles.image}
+              resizeMode="cover"
+            />
+          ))}
+        </ScrollView>
       )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  headerContainer: { marginBottom: 16 },
   title: {
     fontSize: 22,
     fontWeight: "bold",
     marginBottom: 10,
     textAlign: "center",
   },
+  scroll: { marginBottom: 12 },
   image: {
-    width: "100%",
-    height: 200,
+    width: screenWidth * 0.85,
+    height: 220,
     borderRadius: 12,
-    marginBottom: 16,
+    marginRight: 12,
   },
 });
 
