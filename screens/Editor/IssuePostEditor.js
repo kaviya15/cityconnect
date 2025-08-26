@@ -74,7 +74,7 @@ export default function IssuePostEditor() {
 
     // If coverImage exists, append it as a file
     if (coverImage) {
-      formData.append("image", coverImage); // Append image to formData
+      formData.append("media", coverImage); // Append image to formData
     }
 
     const logFormData = (formData) => {
