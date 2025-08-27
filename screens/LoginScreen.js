@@ -6,7 +6,7 @@ import SocialButton from "./Auth/SocialButton";
 import LoginModal from "./Auth/LoginModal";
 
 const LoginScreen = ({ navigation }) => {
-  IPADDRESS = "http://192.168.1.4";
+  IPADDRESS = "http://149.157.46.224";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -19,7 +19,7 @@ const LoginScreen = ({ navigation }) => {
 
     try {
       console.log(
-        "network request",
+        "network requeswt1",
         username,
         password,
         `${IPADDRESS}:5001/api/users/login`
